@@ -1,0 +1,5 @@
+FROM python:3.12-alpine
+WORKDIR /app
+RUN pip install --no-cache-dir 'Pillow>=11.3,<13'
+COPY server/catalog-poller.py server/official_product.py ./
+CMD ["python", "-u", "catalog-poller.py"]

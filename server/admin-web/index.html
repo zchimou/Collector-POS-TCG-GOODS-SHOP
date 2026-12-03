@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#eef5f2">
+  <title>经营后台 · Collector POS</title>
+  <link rel="stylesheet" href="/api/admin/style.css">
+  <script defer src="/api/admin/app.js"></script>
+</head>
+<body>
+  <section id="loginPanel" class="login-shell" hidden>
+    <div class="login-intro">
+      <a class="brand" href="/api/admin"><span class="brand-mark" aria-hidden="true">T</span>Collector POS</a>
+      <div><h1>经营后台</h1><p>查看门店经营数据，维护商品资料和共享设置。</p></div>
+    </div>
+    <div class="login-card">
+      <h2>管理员登录</h2>
+      <p class="muted">请使用已同步到服务器 的 POS 管理员账号。</p>
+      <form id="loginForm">
+        <label>管理员账号<input name="username" autocomplete="username" maxlength="32" required></label>
+        <label for="loginPassword">密码</label>
+        <div class="password-control">
+          <input id="loginPassword" name="password" type="password" autocomplete="current-password"
+            spellcheck="false" autocapitalize="none" autocorrect="off" maxlength="128" required>
+          <button id="toggleLoginPassword" class="secondary" type="button" aria-label="显示密码" aria-controls="loginPassword">显示</button>
+        </div>
+        <p class="error" id="loginError" role="alert" hidden></p>
+        <button class="primary" type="submit">登录后台</button>
+      </form>
+    </div>
+  </section>
+  <div id="workspace" class="workspace" hidden>
+    <aside class="sidebar">
+      <a class="brand" href="/api/admin"><span class="brand-mark" aria-hidden="true">T</span>Collector POS</a>
+      <nav aria-label="后台导航">
+        <button type="button" data-view="overview">经营概览</button>
+        <button type="button" data-view="records">业务记录</button>
+        <button type="button" data-view="products">商品管理</button>
+        <button type="button" data-view="settings">软件设置</button>
+      </nav>
+      <div class="sidebar-footer">
+        <a href="/api/packing">自提打包 <span aria-hidden="true">↗</span></a>
+        <div class="account"><span id="accountName"></span><button id="logout" type="button">退出</button></div>
+      </div>
+    </aside>
+    <main>
+      <header class="page-header">
+        <div><h1 id="viewTitle"></h1><p id="viewIntro" class="muted"></p></div>
+        <button type="button" id="refresh" class="secondary">刷新数据</button>
+      </header>
+      <form id="filters" class="filters">
+        <label id="shopField">店铺<select id="shop"></select></label>
+        <div id="dateFields" class="dates">
+          <label>开始日期<input id="from" type="date" required></label>
+          <label>结束日期<input id="to" type="date" required></label>
+        </div>
+        <div id="datePresets" class="segmented" role="group" aria-label="快速选择日期">
+          <button type="button" data-days-ago="0" aria-pressed="false"><span aria-hidden="true">✓</span>今日</button>
+          <button type="button" data-days-ago="1" aria-pressed="false"><span aria-hidden="true">✓</span>昨日</button>
+        </div>
+        <label id="queryField" class="query">搜索<input id="query" type="search" maxlength="120" autocomplete="off"></label>
+        <button type="submit" class="primary">查询</button>
+      </form>
+      <div id="recordKinds" class="record-tabs" role="group" aria-label="记录类型" hidden>
+        <button type="button" data-kind="sales">销售与退款</button>
+        <button type="button" data-kind="movements">出入库</button>
+        <button type="button" data-kind="pickups">自提订单</button>
+        <button type="button" data-kind="expenses">经营支出</button>
+        <button type="button" data-kind="stocktakes">盘库单</button>
+      </div>
+      <p id="notice" class="notice" role="status" hidden></p>
+      <div id="content" aria-live="polite"></div>
+    </main>
+  </div>
+  <p id="boot" class="boot" role="status">正在连接经营后台…</p>
+  <dialog id="editor" aria-labelledby="editorTitle">
+    <header class="dialog-header"><h2 id="editorTitle">编辑商品</h2><button id="closeEditor" type="button" class="secondary" aria-label="关闭">×</button></header>
+    <form id="productForm"></form>
+  </dialog>
+</body>
+</html>

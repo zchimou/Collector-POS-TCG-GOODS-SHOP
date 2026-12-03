@@ -1,0 +1,22 @@
+services:
+  pos:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile
+    restart: unless-stopped
+    environment:
+      SYNC_TOKEN: ${SYNC_TOKEN:?Run install.sh first}
+      COLLECTOR_CATALOG: "1"
+    ports:
+      - "${POS_BIND:-0.0.0.0}:${POS_PORT:-5780}:3000"
+    volumes:
+      - ./data:/data
+  catalog:
+    build:
+      context: ..
+      dockerfile: server/Dockerfile.catalog
+    restart: unless-stopped
+    depends_on:
+      - pos
+    volumes:
+      - ./data:/data

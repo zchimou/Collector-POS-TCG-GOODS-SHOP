@@ -1,0 +1,2 @@
+window.POSReceiptLogo='';
+window.POSReceiptCodes=[];

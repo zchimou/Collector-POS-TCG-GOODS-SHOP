@@ -1,0 +1,10 @@
+.git
+**/.env
+**/data
+**/__pycache__
+**/out
+**/tools
+**/*.apk
+**/*.zip
+**/*.jks
+**/*.keystore
