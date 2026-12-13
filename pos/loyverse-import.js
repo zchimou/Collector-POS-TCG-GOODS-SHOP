@@ -36,12 +36,12 @@ window.POSLoyverseImport=(()=>{
   return {items,errors,warnings,total:rows.length-1,source};
  }
  async function open(file){
-  if(!file)return;POSAuth.requireAdmin();if(file.size>10*1024*1024)throw Error('CSV 文件超过 10MB');const text=await file.text();POSAuth.requireAdmin();const {stores}=schema(text),target=state.activeShopId,before=ledgerRaw,account=POSAuth.user().id;
+  if(!file)return;POSAuth.requireAdmin();if(file.size>10*1024*1024)throw Error('CSV 文件超过 10MB');const text=await file.text();POSAuth.requireAdmin();const {stores}=schema(text),target=state.activeShopId,before=ledgerStore.raw,account=POSAuth.user().id;
   const preview=source=>{
    const prepared=prepare(text,source);
    modal('导入 Loyverse 商品',`<p>来源：${esc(prepared.source||'商品列表')} → 当前店铺：${esc(state.store)}</p><p class="hint">新增 ${prepared.items.length} 件，跳过 ${prepared.errors.length} 行。库存仅导入当前店铺；其他店铺新商品库存为 0。已有商品不覆盖，未知分类归入「未选择」。</p><div class="table-wrap"><table><thead><tr><th>名称 / 编码 / SKU</th><th>售价</th><th>成本</th><th>库存</th></tr></thead><tbody>${prepared.items.slice(0,50).map(p=>`<tr><td>${esc(p.name)}<small>${esc(p.code)} / ${esc(p.sku)}</small></td><td>${p.price?yuan(p.price):'收款时定价'}</td><td>${yuan(p.cost)}</td><td>${p.stock}</td></tr>`).join('')}</tbody></table></div>${prepared.items.length>50?'<p>预览前 50 件，其余商品一并导入。</p>':''}<div class="hint">${[...prepared.errors,...prepared.warnings].map(esc).join('<br>')}</div><form>${actions('确认导入')}</form>`);
    $('dialogBody').querySelector('[type=submit]').disabled=!prepared.items.length;
-   wireForm(()=>{POSAuth.requireAdmin();if(POSAuth.user().id!==account||state.activeShopId!==target||ledgerRaw!==before)fail('账号、店铺或账本已变化，请重新选择 CSV');if(!prepared.items.length)fail('没有可导入的商品');if(transact(s=>{for(const data of prepared.items){const p={...data,id:uid()};s.products.push(p);if(p.stock)addMovement(s,p,p.stock,'期初库存','Loyverse 商品导入');}},false)){$('dialog').close();render();toast(`已导入 ${prepared.items.length} 件商品`);}});
+   wireForm(()=>{POSAuth.requireAdmin();if(POSAuth.user().id!==account||state.activeShopId!==target||ledgerStore.raw!==before)fail('账号、店铺或账本已变化，请重新选择 CSV');if(!prepared.items.length)fail('没有可导入的商品');if(transact(s=>{for(const data of prepared.items){const p={...data,id:uid()};s.products.push(p);if(p.stock)addMovement(s,p,p.stock,'期初库存','Loyverse 商品导入');}},false)){$('dialog').close();render();toast(`已导入 ${prepared.items.length} 件商品`);}});
   };
   if(stores.length>1){modal('选择 CSV 来源店铺',`<form><p>请选择要导入到「${esc(state.store)}」的来源店铺。将使用该店铺的售价和库存。</p><div class="field"><label for="loyverseSource">CSV 来源店铺</label><select id="loyverseSource">${stores.map(s=>`<option value="${esc(s)}">${esc(s)}</option>`).join('')}</select></div>${actions('预览商品')}</form>`);wireForm(()=>{POSAuth.requireAdmin();const source=$('loyverseSource').value;$('dialog').close();preview(source);});}else preview(stores[0]);
  }

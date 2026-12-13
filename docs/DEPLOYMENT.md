@@ -15,11 +15,11 @@ docker compose version
 
 ### 使用 Releases 安装包
 
-从 [Releases](https://github.com/zchimou/Collector-POS-TCG-GOODS-SHOP/releases/latest) 下载 `Collector-POS-Server-v1.0.0.zip` 和 APK。服务器需有 `unzip` 和 `curl`，将 ZIP 放到服务器，在有写权限的目录中运行：
+从 [Releases](https://github.com/zchimou/Collector-POS-TCG-GOODS-SHOP/releases/latest) 下载 `Collector-POS-Server-v1.0.1.zip` 和 APK。服务器需有 `unzip` 和 `curl`，将 ZIP 放到服务器，在有写权限的目录中运行：
 
 ```sh
 mkdir -p "$HOME/collector-pos"
-unzip ./Collector-POS-Server-v1.0.0.zip -d "$HOME/collector-pos"
+unzip ./Collector-POS-Server-v1.0.1.zip -d "$HOME/collector-pos"
 cd "$HOME/collector-pos"
 sh install.sh
 docker compose ps
@@ -28,7 +28,7 @@ docker compose ps
 ### 从 Git 源码部署
 
 ```sh
-git clone --branch v1.0.0 https://github.com/zchimou/Collector-POS-TCG-GOODS-SHOP.git "$HOME/collector-pos-source"
+git clone --branch v1.0.1 https://github.com/zchimou/Collector-POS-TCG-GOODS-SHOP.git "$HOME/collector-pos-source"
 cd "$HOME/collector-pos-source/server"
 sh install.sh
 docker compose ps
@@ -58,7 +58,7 @@ pos.example.com {
 ## 4. 连接第一台设备及其他设备
 
 1. 在 Android 上安装 APK。第一台设备先创建管理员账号。已有单机账本时，使用那台设备执行首次上传。
-2. 在「数据与设置 → 服务器同步」填写地址及 `SYNC_TOKEN`，点「测试连接」，再点「立即同步」。
+2. 在「数据与设置 → 数据同步 → 高级设置」填写服务器地址及 `SYNC_TOKEN`，点「测试连接」。连接成功后点「保存设置」，再点「立即同步」，核对上次成功同步时间。
 3. 第二台设备进入登录页，选择「从服务器连接已有店铺」，填写相同地址和密钥。预览店名和账本摘要后，按屏幕提示输入「载入服务器」，再使用已同步的账号登录。
 4. 用一件测试商品确认两台设备均能看到更新。新设备已有独立账本时，载入前先导出本机备份，因为载入会替换本机账本和账号。
 
@@ -82,6 +82,25 @@ docker compose logs --tail=80 catalog
 
 ## 6. 备份和升级
 
+<a id="update101"></a>
+### 从官方 ZIP 版 1.0.0 一键升级到 1.0.1
+
+仅适用于 Linux 上按本教程解压安装、沿用默认 Compose 文件的 Collector POS。单机用户直接覆盖安装 APK。Git 源码部署请使用下方源码升级方法。请先同步所有设备，暂停收银，确认有足够空间备份整个数据目录。使用原部署用户，在同时包含 `compose.yaml`、`.env`、`data/` 和 `pos-web/` 的目录运行以下命令。若安装位置不同，请替换第一行路径。
+
+```sh
+cd "$HOME/collector-pos" &&
+curl -fL --retry 3 https://github.com/zchimou/Collector-POS-TCG-GOODS-SHOP/releases/download/v1.0.1/update-server.sh -o update-server.sh &&
+sh update-server.sh
+```
+
+服务器无法访问 GitHub 时，可把同一发布页的 `update-server.sh` 和 `Collector-POS-Server-v1.0.1.zip` 上传到部署目录，运行 `sh update-server.sh ./Collector-POS-Server-v1.0.1.zip`。脚本需要 Docker Compose、tar、unzip 和 sha256sum，在线下载还需 curl。
+
+脚本校验 ZIP 的 SHA-256，检查部署目录和 Compose 配置，短暂停止服务，将旧程序、配置和数据备份到部署目录旁的 `collector-pos-backup.*`，再重建容器并检查接口。完成后核对店铺、库存和最近的交易。备份含同步密钥，务必限制访问。程序升级失败时脚本尝试恢复旧程序并重启，保留当前数据。若恢复失败，请先停止容器并保留现场，按下面的备份恢复说明在空目录解压 `program.tar.gz` 和 `state.tar.gz`，再运行 `sh install.sh`。
+
+此脚本只升级服务器和网页。若同时需要向设备推送 APK，请按下方「将新版 APK 发布到自建服务器」操作。
+
+### 手动备份和升级
+
 `data/` 保存服务端账本、同步历史、图片和发布的 APK。`.env` 保存服务配置和同步密钥。做完整备份时先停止容器，再复制这两项。备份应存放在权限受控的位置。
 
 ```sh
@@ -98,12 +117,12 @@ docker compose start
 可直接在 Android 上覆盖安装官方发布的 APK。若希望设备通过自建服务器检查更新，在服务器部署目录使用 Node.js 22 运行：
 
 ```sh
-node publish-apk.cjs /path/to/Collector-POS-v1.0.0.apk 1.0.0 2 "Collector POS 1.0.0"
+node publish-apk.cjs /path/to/Collector-POS-v1.0.1.apk 1.0.1 3 "Collector POS 1.0.1"
 ```
 
-`2` 是本次的 Android 内部版本号。发布后续版本时，命令参数需与 APK 内的版本一致，内部版本号要递增。服务器会在 `/api/update` 提供更新信息，应用在安装前核对包名、签名与文件完整性。
+`3` 是本次的 Android 内部版本号。发布后续版本时，命令参数需与 APK 内的版本一致，内部版本号要递增。服务器会在 `/api/update` 提供更新信息，应用在安装前核对包名、签名与文件完整性。
 
-若服务器曾发布过内部版本号同为 `2` 的测试包，已安装它的设备请直接从 GitHub 下载正式 APK，手动覆盖安装。服务器的发布工具要求新包的内部版本号递增。
+
 
 ## 常见问题
 

@@ -9,6 +9,25 @@ window.POSAssets=(()=>{
  async function hydrate(payload,load){if(!payload)return null;const result=JSON.parse(JSON.stringify(payload));for(const p of result.ledger.products){if(!p.cover?.startsWith('asset:'))continue;const id=p.cover.slice(6);let data=memory.get(id)||await access('images',id);if(data&&await hash(data)!==id)data=null;if(!data)data=await remember(id,await load(id));else{memory.set(id,data);persisted.add(id);}p.cover=data;}return result;}
  const ids=p=>new Set((p?.ledger.products||[]).filter(p=>p.cover?.startsWith('asset:')).map(p=>p.cover.slice(6)));
  async function upload(payload,remote,put){const existing=ids(remote);for(const id of ids(payload))if(!existing.has(id)){const data=memory.get(id)||await access('images',id);if(!data)throw Error('缺少商品图片，请重新选择封面');await put(id,data);}}
- function serialize(ledger){return JSON.stringify(ledger,(key,value)=>{if(key==='cover'&&typeof value==='string'&&value.startsWith('data:image/jpeg;base64,')){const id=hashes.get(value);if(id&&persisted.has(id))return 'asset:'+id;}return value;});}
- return {prepare,hydrate,upload,serialize,cacheCover:async data=>remember(await hash(data),data),cacheLedger:ledger=>prepare({ledger}),baseline:(key,value)=>access('baselines',key,value),isReady:()=>ready,finishBoot:()=>{ready=true;}};
+ // The active shop already owns these rows. Keep just one copy on disk,
+ // without changing exports, sync payloads or the in-memory working view.
+ const rows=['orders','movements','expenses','stocktakes'];
+ function serialize(ledger){
+  const shop=ledger.shops?.find(b=>b.id===ledger.activeShopId);
+  let stored=ledger;
+  if(shop&&rows.every(k=>Array.isArray(ledger[k])&&(ledger[k]===shop[k]||JSON.stringify(ledger[k])===JSON.stringify(shop[k])))){
+   stored={...ledger,localRowsFromShop:shop.id};
+   for(const k of rows)delete stored[k];
+  }
+  return JSON.stringify(stored,(key,value)=>{if(key==='cover'&&typeof value==='string'&&value.startsWith('data:image/jpeg;base64,')){const id=hashes.get(value);if(id&&persisted.has(id))return 'asset:'+id;}return value;});
+ }
+ function expand(ledger){
+  if(ledger?.localRowsFromShop===undefined)return ledger;
+  const shop=ledger.shops?.find(b=>b.id===ledger.activeShopId);
+  if(!shop||shop.id!==ledger.localRowsFromShop||rows.some(k=>!Array.isArray(shop[k])||ledger[k]!==undefined))throw Error('本机账本的店铺记录不完整');
+  for(const k of rows)ledger[k]=shop[k];
+  delete ledger.localRowsFromShop;
+  return ledger;
+ }
+ return {prepare,hydrate,upload,serialize,expand,cacheCover:async data=>remember(await hash(data),data),cacheLedger:ledger=>prepare({ledger}),baseline:(key,value)=>access('baselines',key,value),isReady:()=>ready,finishBoot:()=>{ready=true;}};
 })();
